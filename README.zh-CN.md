@@ -4,17 +4,17 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/strip-dark.png">
-  <img src="docs/strip-light.png" width="416" alt="Codex 状态栏，显示轮次、步数、生成速度、Token 用量、缓存命中率、上下文和耗时">
+  <img src="docs/strip-light.png" width="440" alt="Codex 状态栏，显示轮次、步数、生成速度、Token 用量、缓存命中率、上下文和耗时">
 </picture>
 
 切换对话时，状态栏自动跟随。切到其他应用时，状态栏自动隐藏。点击左侧测速图标，即可查看会话详情。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/session-dark.png">
-  <img src="docs/session-light.png" width="324" alt="会话详情，显示平均速度、峰值速度、最近速度和可交互的速度与缓存命中率双曲线">
+  <img src="docs/session-light.png" width="344" alt="会话详情，显示平均速度、峰值速度、最近速度和可交互的速度与缓存命中率双曲线">
 </picture>
 
-*截图使用模拟数据。应用界面为简体中文，支持 macOS 浅色和深色模式。*
+*截图使用模拟数据。界面默认跟随 macOS 的首选语言，支持简体中文、繁体中文和英文，并自动适配浅色和深色模式。*
 
 ## 安装与启动
 

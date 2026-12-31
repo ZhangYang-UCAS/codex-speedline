@@ -75,8 +75,8 @@ final class SpeedChart: NSView {
         let style = NSMutableParagraphStyle()
         style.alignment = trailing ? .right : .left
         style.lineBreakMode = .byTruncatingTail
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: bold ? .semibold : .regular)
-        value.draw(in: NSRect(x: x, y: y - 7, width: width, height: 16),
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: bold ? .semibold : .regular)
+        value.draw(in: NSRect(x: x, y: y - 8, width: width, height: 18),
                    withAttributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
     }
 
@@ -155,8 +155,9 @@ final class SpeedChart: NSView {
         background.lineWidth = 0.7
         background.stroke()
         let time = sample.settledAt.map { Self.clock.string(from: Date(timeIntervalSince1970: $0 / 1000)) }
-        caption(sample.step.map { "第 \($0) 步" } ?? "—", x: 11, y: 16, width: 84, color: .labelColor, bold: true)
-        caption("最近 \(samples.count) 次有效测速", x: 95, y: 16, width: bounds.width - 170)
+        caption(sample.step.map { localized("chart.step", $0) } ?? "—", x: 11, y: 16, width: 84, color: .labelColor, bold: true)
+        let countLabel = samples.count == 1 ? localized("chart.sample") : localized("chart.samples", samples.count)
+        caption(countLabel, x: 95, y: 16, width: bounds.width - 170)
         caption(time ?? "—", x: bounds.width - 77, y: 16, width: 66, trailing: true)
 
         let peak = samples.compactMap(\.speed).max() ?? 1
@@ -181,15 +182,15 @@ final class SpeedChart: NSView {
         let hitLabel = sample.hit.map { value in
             value < 100 && value >= 99.95 ? "<100%" : String(format: "%.1f%%", value)
         } ?? "—"
-        caption("速度", x: 11, y: 117, width: 26)
-        caption(String(format: "%.1f tok/s", rate), x: 38, y: 117, width: 112, color: blue, bold: true)
-        caption("缓存命中", x: bounds.width - 125, y: 117, width: 54)
+        caption(localized("chart.speed"), x: 11, y: 117, width: 40)
+        caption(String(format: "%.1f tok/s", rate), x: 53, y: 117, width: 111, color: blue, bold: true)
+        caption(localized("chart.hit"), x: bounds.width - 134, y: 117, width: 64)
         caption(hitLabel, x: bounds.width - 72, y: 117, width: 61, color: green, bold: true, trailing: true)
         NSColor.separatorColor.setFill()
         NSRect(x: 11, y: 130, width: bounds.width - 22, height: 0.5).fill()
         let output = sample.output.map { $0.formatted(.number.locale(Locale(identifier: "en_US"))) } ?? "—"
-        let duration = sample.durationMs.map { String(format: "%.2f 秒", $0 / 1000) } ?? "—"
-        caption("输出 \(output) tok", x: 11, y: 145, width: 135)
-        caption("生成 \(duration)", x: bounds.width - 145, y: 145, width: 134, trailing: true)
+        let duration = sample.durationMs.map { localized("chart.duration", $0 / 1000) } ?? "—"
+        caption(localized("chart.output", output), x: 11, y: 145, width: 145)
+        caption(duration, x: bounds.width - 161, y: 145, width: 150, trailing: true)
     }
 }

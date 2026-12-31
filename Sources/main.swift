@@ -37,7 +37,7 @@ enum MetricTint: Equatable {
         return String(format: "%.*f", decimals, display)
     }
 
-    // Resolve inside the view's drawing appearance. System hues need more contrast at 11 pt.
+    // Resolve inside the view's drawing appearance. System hues need more contrast at small sizes.
     var color: NSColor {
         let hue: NSColor
         let shade: CGFloat
@@ -151,38 +151,38 @@ struct Reading: Decodable {
 
     var placeholder: String? {
         switch state {
-        case "noLocal": return "等待打开对话"
-        case "connecting": return "正在读取 SSH 会话…"
-        case "sshUnavailable": return "SSH 会话暂时不可用，正在重试…"
-        case "sshDisconnected": return "SSH 已断开，检查登录后切回 Codex 重连"
-        case "sshUnknown": return "找不到此对话的 SSH 连接"
-        case "waiting": return "等待本轮用量"
-        case "unavailable": return "正在重新读取会话数据…"
-        case "node": return "找不到 Node.js"
+        case "noLocal": return localized("state.open")
+        case "connecting": return localized("state.connecting")
+        case "sshUnavailable": return localized("state.sshRetry")
+        case "sshDisconnected": return localized("state.sshOff")
+        case "sshUnknown": return localized("state.sshMissing")
+        case "waiting": return localized("state.waiting")
+        case "unavailable": return localized("state.retry")
+        case "node": return localized("state.node")
         default: return nil
         }
     }
 
     var help: String {
-        let action = "拖动调整位置 · 右键锁定对话、复位或退出"
+        let action = localized("help.action")
         switch state {
-        case "noLocal": return "请在 Codex 桌面端打开对话\n" + action
-        case "connecting": return "正在连接当前对话的远程主机\n" + action
-        case "sshUnavailable", "sshDisconnected": return "请检查 SSH 连接、登录状态及远程 Node.js 环境\n" + action
-        case "sshUnknown": return "请检查 Codex 中的 SSH 主机配置\n" + action
-        case "waiting": return "等待当前会话的用量记录\n" + action
-        case "unavailable": return "暂时无法读取本地会话数据，正在重试\n" + action
-        case "node": return "找不到 Node.js 22.13+，请检查 Node 安装\n" + action
+        case "noLocal": return localized("help.open") + "\n" + action
+        case "connecting": return localized("help.connecting") + "\n" + action
+        case "sshUnavailable", "sshDisconnected": return localized("help.sshRetry") + "\n" + action
+        case "sshUnknown": return localized("help.sshMissing") + "\n" + action
+        case "waiting": return localized("help.waiting") + "\n" + action
+        case "unavailable": return localized("help.retry") + "\n" + action
+        case "node": return localized("help.node") + "\n" + action
         default: break
         }
-        let selection = pinned ? "已锁定对话" : "跟随当前对话"
-        let phase = running ? "进行中" : "已结束"
-        let detail = sessionCoverage.map { String(format: "已测输出覆盖 %.1f%%", $0 * 100) } ?? "等待有效计时"
-        let tokens = "本轮输入 \(input.map(String.init) ?? "—") · 输出 \(output.map(String.init) ?? "—") tokens"
-        let cache = "会话缓存命中 " + Self.cachePercent(sessionCached, sessionInput)
-        let used = context.map { String(format: "上下文 %.2f%%", $0) } ?? "等待上下文用量"
-        let progress = "第 \(round.map(String.init) ?? "—") 轮 · 会话累计 \(sessionSteps.map(String.init) ?? "—") 次模型响应"
-        return [selection + " · " + phase, progress, "会话平均速度 " + sessionRate + " tok/s，" + detail,
+        let selection = pinned ? localized("help.pinned") : localized("help.follow")
+        let phase = running ? localized("status.running") : localized("status.finished")
+        let detail = sessionCoverage.map { localized("help.coverage", $0 * 100) } ?? localized("help.pending")
+        let tokens = localized("help.tokens", input.map(String.init) ?? "—", output.map(String.init) ?? "—")
+        let cache = localized("help.cache", Self.cachePercent(sessionCached, sessionInput))
+        let used = context.map { localized("help.context", $0) } ?? localized("help.contextPending")
+        let progress = localized("help.progress", round.map(String.init) ?? "—", sessionSteps.map(String.init) ?? "—")
+        return [selection + " · " + phase, progress, localized("help.average", sessionRate) + " · " + detail,
                 tokens, cache + " · " + used, action].joined(separator: "\n")
     }
 }
@@ -209,23 +209,33 @@ final class Strip: NSView {
         let usage = reading.context.map { MetricTint.formatted($0, decimals: 0, tier: MetricTint.context) + "%" } ?? "—"
         let speedLabel = "\(reading.sessionRate) tok/s"
         let hit = Reading.cachePercent(reading.sessionCached, reading.sessionInput, decimals: 0)
+        let total = Reading.count(reading.sessionTotal)
         var labels = [
-            "\(round) 轮 \(steps) 步  ·  \(speedLabel)",
-            "\(Reading.count(reading.sessionTotal)) tok  ·  缓存命中 \(hit)",
-            reading.compacting == true ? "重算中" : usage, reading.elapsed
+            localized("strip.progress", round, steps) + " · " + speedLabel,
+            total + " tok · " + localized("strip.hit", hit),
+            reading.compacting == true ? localized("state.compacting") : usage, reading.elapsed
         ]
-        // Let the gaps absorb changes in digit count before reducing the type size.
-        var fontSize: CGFloat = 11
+        // Prefer compact labels before shrinking long numbers.
+        var fontSize: CGFloat = 11.5
         var font = NSFont.monospacedDigitSystemFont(ofSize: fontSize, weight: .regular)
         func widths() -> [CGFloat] { labels.map { ceil($0.size(withAttributes: [.font: font]).width) } }
         var measured = widths()
         let iconSpace: CGFloat = 19
         let free = bounds.width - 24 - iconSpace * CGFloat(labels.count)
         if measured.reduce(0, +) > free - 21 {
-            labels[1] = "\(Reading.count(reading.sessionTotal)) tok  ·  命中 \(hit)"
+            labels[1] = total + " tok · " + localized("strip.shortHit", hit)
             measured = widths()
         }
-        while measured.reduce(0, +) > free - 21 && fontSize > 9 {
+        if measured.reduce(0, +) > free - 21 {
+            labels[0] = localized("strip.shortProgress", round, steps) + " · " + speedLabel
+            labels[1] = total + " · " + localized("strip.shortHit", hit)
+            measured = widths()
+        }
+        if measured.reduce(0, +) > free - 21 && reading.compacting == true {
+            labels[2] = "…"
+            measured = widths()
+        }
+        while measured.reduce(0, +) > free - 21 && fontSize > 10 {
             fontSize -= 0.5
             font = .monospacedDigitSystemFont(ofSize: fontSize, weight: .regular)
             measured = widths()
@@ -302,12 +312,13 @@ final class Strip: NSView {
     override func rightMouseDown(with event: NSEvent) {
         selectSection?(nil)
         let menu = NSMenu()
-        let pin = menu.addItem(withTitle: reading.pinned ? "取消锁定，跟随当前对话" : "锁定当前对话",
+        let pin = menu.addItem(withTitle: reading.pinned ? localized("menu.follow") : localized("menu.pin"),
                                action: #selector(lockThread), keyEquivalent: "")
         pin.target = self
-        menu.addItem(withTitle: "恢复默认位置", action: #selector(reset), keyEquivalent: "").target = self
+        menu.addItem(withTitle: localized("menu.reset"), action: #selector(reset), keyEquivalent: "").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "退出 Codex Speedline", action: #selector(quit), keyEquivalent: "").target = self
+        let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Codex Speedline"
+        menu.addItem(withTitle: localized("menu.quit", appName), action: #selector(quit), keyEquivalent: "").target = self
         NSMenu.popUpContextMenu(menu, with: event, for: self)
     }
     @objc private func lockThread() { togglePin?() }
@@ -320,7 +331,7 @@ final class Strip: NSView {
     }
 
     private func icon(_ name: String, at x: CGFloat, color: NSColor) {
-        let config = NSImage.SymbolConfiguration(pointSize: 11, weight: .regular)
+        let config = NSImage.SymbolConfiguration(pointSize: 11.5, weight: .regular)
             .applying(.init(paletteColors: [color]))
         guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
             .withSymbolConfiguration(config) else { return }
@@ -332,7 +343,7 @@ final class Strip: NSView {
 
     private func contextRing(at x: CGFloat, color: NSColor) {
         let center = NSPoint(x: x + 7, y: bounds.midY)
-        let radius: CGFloat = 5
+        let radius: CGFloat = 5.25
         let track = NSBezierPath(ovalIn: NSRect(x: center.x - radius, y: center.y - radius,
                                                  width: radius * 2, height: radius * 2))
         track.lineWidth = 1.7
@@ -360,7 +371,7 @@ final class Strip: NSView {
         let textColor = NSColor.hudSecondary
         if let message = reading.placeholder {
             let style: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 11), .foregroundColor: textColor
+                .font: NSFont.systemFont(ofSize: 11.5), .foregroundColor: textColor
             ]
             let size = message.size(withAttributes: style)
             message.draw(at: NSPoint(x: (bounds.midX - size.width / 2).rounded(),
@@ -391,7 +402,7 @@ final class Strip: NSView {
 }
 
 final class Controller: NSObject, NSApplicationDelegate {
-    let strip = Strip(frame: NSRect(x: 0, y: 0, width: 416, height: 26))
+    let strip = Strip(frame: NSRect(x: 0, y: 0, width: 440, height: 27))
     var panel: NSPanel!
     let detail = DetailView(frame: NSRect(x: 0, y: 0, width: DetailView.cardWidth, height: 1))
     let popover = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless],
@@ -429,7 +440,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         strip.resetPosition = { [weak self] in self?.centerAtTop() }
         strip.afterDrag = { [weak self] in self?.fitToScreen() }
         strip.togglePin = { [weak self] in self?.togglePin() }
-        if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--preview" {
+        if CommandLine.arguments.count >= 3 && CommandLine.arguments[1] == "--preview" {
             preview(CommandLine.arguments[2])
             return
         }

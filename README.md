@@ -6,17 +6,17 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/strip-dark.png">
-  <img src="docs/strip-light.png" width="416" alt="Codex Speedline showing turns, steps, tok/s, token count, cache hit rate, context usage and elapsed time">
+  <img src="docs/strip-light.png" width="440" alt="Codex Speedline showing turns, steps, tok/s, token count, cache hit rate, context usage and elapsed time">
 </picture>
 
 The strip follows the selected conversation and hides when you switch apps. Click the speedometer to see which steps ran quickly, how many tokens they produced, and how much input came from the cache.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/session-dark.png">
-  <img src="docs/session-light.png" width="324" alt="Session panel with average, peak and latest speed, a blue speed line and a green cache hit rate line">
+  <img src="docs/session-light.png" width="344" alt="Session panel with average, peak and latest speed, a blue speed line and a green cache hit rate line">
 </picture>
 
-*The screenshots use simulated data. The app interface is in Simplified Chinese.*
+*The screenshots use simulated data. The app follows your macOS language preferences and supports English, Simplified Chinese and Traditional Chinese.*
 
 ## Build and launch
 

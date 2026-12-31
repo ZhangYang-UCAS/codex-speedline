@@ -5,10 +5,10 @@ enum Section: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .session: return "会话统计"
-        case .tokens: return "本轮 Token 用量"
-        case .context: return "上下文窗口"
-        case .timing: return "本轮耗时"
+        case .session: return localized("session.title")
+        case .tokens: return localized("tokens.title")
+        case .context: return localized("context.title")
+        case .timing: return localized("timing.title")
         }
     }
 
@@ -33,13 +33,13 @@ private func speed(_ value: Double?) -> String {
 }
 private func seconds(_ value: Double?) -> String {
     guard let ms = value, ms >= 0 else { return "—" }
-    if ms < 1000 { return "\(Int(ms)) 毫秒" }
-    if ms < 60000 { return String(format: "%.1f 秒", ms / 1000) }
-    return "\(Int(ms / 60000)) 分 \(Int(ms / 1000) % 60) 秒"
+    if ms < 1000 { return localized("time.ms", Int(ms)) }
+    if ms < 60000 { return localized("time.seconds", ms / 1000) }
+    return localized("time.minutes", Int(ms / 60000), Int(ms / 1000) % 60)
 }
 
 final class DetailView: NSView {
-    static let cardWidth: CGFloat = 324
+    static let cardWidth: CGFloat = 344
     private let trend = SpeedChart(frame: .zero)
     private var section = Section.session
     private var data = Reading()
@@ -77,7 +77,7 @@ final class DetailView: NSView {
     }
 
     private func text(_ value: String, x: CGFloat, center: CGFloat, width: CGFloat,
-                      size: CGFloat = 12, color: NSColor = .labelColor,
+                      size: CGFloat = 12.5, color: NSColor = .labelColor,
                       bold: Bool = false, trailing: Bool = false) {
         guard !measuring else { return }
         let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: bold ? .semibold : .regular)
@@ -85,7 +85,7 @@ final class DetailView: NSView {
         style.alignment = trailing ? .right : .left
         style.lineBreakMode = .byTruncatingTail
         let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: style]
-        let height = ceil("中文".size(withAttributes: attributes).height)
+        let height = ceil(value.size(withAttributes: attributes).height)
         value.draw(in: NSRect(x: x, y: (center - height / 2).rounded(), width: width, height: height + 2),
                    withAttributes: attributes)
     }
@@ -107,8 +107,8 @@ final class DetailView: NSView {
             NSBezierPath(roundedRect: NSRect(x: margin, y: y + 8, width: 8, height: 8),
                          xRadius: 2, yRadius: 2).fill()
         }
-        text(label, x: margin + shift, center: y + 12, width: 165 - shift, color: labelColor)
-        text(value, x: right - 135, center: y + 12, width: 135,
+        text(label, x: margin + shift, center: y + 12, width: inner - 153 - shift, color: labelColor)
+        text(value, x: right - 145, center: y + 12, width: 145,
              color: tint?.color ?? .labelColor, bold: emphasized, trailing: true)
         y += 24
     }
@@ -139,13 +139,13 @@ final class DetailView: NSView {
     }
 
     private func session() {
-        text(data.model ?? "等待模型信息", x: margin, center: y + 12, width: inner, size: 11, color: secondary)
+        text(data.model ?? localized("session.model"), x: margin, center: y + 12, width: inner, size: 11.5, color: secondary)
         y += 24
-        average("平均速度", data.sessionSpeed, data.sessionCoverage, bold: true)
-        row("峰值速度", speed(data.peak), tint: .speed(data.peak))
-        row("最近速度", speed(data.recent), tint: .speed(data.recent))
+        average(localized("session.average"), data.sessionSpeed, data.sessionCoverage, bold: true)
+        row(localized("session.peak"), speed(data.peak), tint: .speed(data.peak))
+        row(localized("session.recent"), speed(data.recent), tint: .speed(data.recent))
         if trend.isHidden {
-            text("等待首次有效测速", x: margin, center: y + 15, width: inner, size: 11, color: secondary)
+            text(localized("session.waiting"), x: margin, center: y + 15, width: inner, size: 11.5, color: secondary)
             y += 30
         } else {
             if measuring {
@@ -154,48 +154,49 @@ final class DetailView: NSView {
             }
             y += SpeedChart.height + 10
         }
-        average("本轮均速 · \(number(data.steps)) 步", data.speed, data.coverage)
-        row("会话缓存命中", Reading.cachePercent(data.sessionCached, data.sessionInput))
+        let turnLabel = data.steps == 1 ? localized("session.singleStep") : localized("session.turn", number(data.steps))
+        average(turnLabel, data.speed, data.coverage)
+        row(localized("session.hit"), Reading.cachePercent(data.sessionCached, data.sessionInput))
         divider()
-        row("会话已测 / 总步数", "\(number(data.sessionMeasured)) / \(number(data.sessionSteps))")
-        row("会话 / 本轮输出覆盖率", percent(data.sessionCoverage.map { $0 * 100 }) + " / " + percent(data.coverage.map { $0 * 100 }))
+        row(localized("session.measured"), "\(number(data.sessionMeasured)) / \(number(data.sessionSteps))")
+        row(localized("session.coverage"), percent(data.sessionCoverage.map { $0 * 100 }) + " / " + percent(data.coverage.map { $0 * 100 }))
         if (data.sessionSpeed != nil && Reading.lowCoverage(data.sessionCoverage)) ||
            (data.speed != nil && Reading.lowCoverage(data.coverage)) {
-            text("≈ 表示可测速的输出不足一半", x: margin, center: y + 10, width: inner, size: 11, color: secondary)
+            text(localized("session.approx"), x: margin, center: y + 10, width: inner, size: 11.5, color: secondary)
             y += 20
         }
-        row("会话累计 Token", number(data.sessionTotal), emphasized: true)
+        row(localized("session.total"), number(data.sessionTotal), emphasized: true)
         if let n = data.agents, n > 0 {
-            row("直属子智能体 · \(n) 个", number(data.agentTokens) + " tok")
+            row(localized("session.agents", n), number(data.agentTokens) + " tok")
         }
     }
 
     private func tokens() {
-        row("本轮缓存命中", Reading.cachePercent(data.cached, data.input), emphasized: true)
+        row(localized("tokens.hit"), Reading.cachePercent(data.cached, data.input), emphasized: true)
         let miss = data.input.flatMap { input in data.cached.map { input - $0 } }
         let writes = data.writes.flatMap { value in value <= (miss ?? -1) ? value : nil }
         let uncached = miss.map { $0 - (writes ?? 0) }
         bar([(data.cached, .systemBlue), (writes, .systemTeal), (uncached, .systemOrange),
              (data.output, .systemPurple)], total: data.total)
-        row("缓存读取", number(data.cached) + " tok", dot: .systemBlue)
-        row("缓存写入", number(writes) + " tok", dot: .systemTeal)
-        row(writes == nil ? "未命中输入" : "未缓存输入", number(uncached) + " tok", dot: .systemOrange)
-        row("输出", number(data.output) + " tok", dot: .systemPurple)
+        row(localized("tokens.read"), number(data.cached) + " tok", dot: .systemBlue)
+        row(localized("tokens.writes"), number(writes) + " tok", dot: .systemTeal)
+        row(writes == nil ? localized("tokens.missed") : localized("tokens.uncached"), number(uncached) + " tok", dot: .systemOrange)
+        row(localized("tokens.output"), number(data.output) + " tok", dot: .systemPurple)
         divider()
-        row("其中推理输出", number(data.reasoning) + " tok")
-        row("输入合计", number(data.input) + " tok")
+        row(localized("tokens.reasoning"), number(data.reasoning) + " tok")
+        row(localized("tokens.input"), number(data.input) + " tok")
         divider()
-        row("会话累计", number(data.sessionTotal) + " tok", emphasized: true)
-        row("会话缓存命中", Reading.cachePercent(data.sessionCached, data.sessionInput))
-        row("会话累计输入", number(data.sessionInput) + " tok")
-        row("会话缓存读取", number(data.sessionCached) + " tok")
+        row(localized("tokens.total"), number(data.sessionTotal) + " tok", emphasized: true)
+        row(localized("session.hit"), Reading.cachePercent(data.sessionCached, data.sessionInput))
+        row(localized("tokens.sessionInput"), number(data.sessionInput) + " tok")
+        row(localized("tokens.sessionRead"), number(data.sessionCached) + " tok")
         let output = data.sessionTotal.flatMap { total in data.sessionInput.map { total - $0 } }
-        row("会话累计输出", number(output) + " tok")
+        row(localized("tokens.sessionOutput"), number(output) + " tok")
     }
 
     private func context() {
         if data.compacting == true {
-            text("上下文已压缩，等待下一次用量更新", x: margin, center: y + 16,
+            text(localized("context.waiting"), x: margin, center: y + 16,
                  width: inner, color: secondary)
             y += 32
             return
@@ -203,68 +204,69 @@ final class DetailView: NSView {
         let tint = MetricTint.context(data.context)
         let alert = tint == .neutral ? nil : tint
         let usedPercent = data.context.map { MetricTint.formatted($0, decimals: 1, tier: MetricTint.context) + "%" } ?? "—"
-        row("已用 " + usedPercent, number(data.used) + " tok", emphasized: true,
+        row(localized("context.used", usedPercent), number(data.used) + " tok", emphasized: true,
             tint: alert, labelColor: tint.color)
         let fresh = data.contextInput.flatMap { count in data.contextRead.map { count - $0 } }
         let remaining = data.capacity.flatMap { cap in data.used.map { max(0, cap - $0) } }
         let read = data.contextRead ?? data.contextInput
         let segments: [(Int?, NSColor)] = [(read, .systemBlue), (fresh, .systemOrange), (data.contextOutput, .systemPurple)]
         bar(segments, total: data.capacity)
-        row(data.contextRead == nil ? "输入" : "缓存复用", number(read) + " tok", dot: .systemBlue)
-        if data.contextRead != nil { row("新增输入", number(fresh) + " tok", dot: .systemOrange) }
-        row("模型输出", number(data.contextOutput) + " tok", dot: .systemPurple)
-        row("剩余空间", number(remaining) + " tok", dot: .systemGray, tint: alert)
+        row(data.contextRead == nil ? localized("context.input") : localized("context.reused"), number(read) + " tok", dot: .systemBlue)
+        if data.contextRead != nil { row(localized("context.fresh"), number(fresh) + " tok", dot: .systemOrange) }
+        row(localized("context.output"), number(data.contextOutput) + " tok", dot: .systemPurple)
+        row(localized("context.remaining"), number(remaining) + " tok", dot: .systemGray, tint: alert)
         divider()
-        row("最近一次输入", number(data.contextInput) + " tok")
+        row(localized("context.last"), number(data.contextInput) + " tok")
         if let input = data.contextInput, input > 0, let cache = data.contextRead {
             bar([(cache, .systemBlue), (fresh, .systemOrange)], total: input)
-            row("输入复用率", Reading.cachePercent(cache, input), emphasized: true)
+            row(localized("context.reuse"), Reading.cachePercent(cache, input), emphasized: true)
         }
     }
 
     private func timing() {
-        row("模型及等待（估算）", seconds(data.modelAndWaitMs))
-        row("其中已测生成用时", seconds(data.modelMs))
-        row("本轮首 Token 延迟", data.running && data.ttft == nil ? "本轮结束后更新" : seconds(data.ttft))
-        row("已测 / 本轮步数", "\(number(data.measured)) / \(number(data.steps))")
-        row("本轮输出覆盖率", percent(data.coverage.map { $0 * 100 }))
+        row(localized("timing.estimate"), seconds(data.modelAndWaitMs))
+        row(localized("timing.decode"), seconds(data.modelMs))
+        row(localized("timing.first"), data.running && data.ttft == nil ? localized("timing.pending") : seconds(data.ttft))
+        row(localized("timing.measured"), "\(number(data.measured)) / \(number(data.steps))")
+        row(localized("timing.coverage"), percent(data.coverage.map { $0 * 100 }))
         divider()
-        row("工具实际占时", seconds(data.toolMs))
-        row("工具累计 · \(data.toolCount ?? 0) 次", seconds(data.toolSumMs))
-        text("实际占时合并了并行工具的重叠时段", x: margin, center: y + 11, width: inner,
-             size: 11, color: secondary)
+        row(localized("timing.tools"), seconds(data.toolMs))
+        let calls = data.toolCount ?? 0
+        row(calls == 1 ? localized("timing.singleCall") : localized("timing.sum", calls), seconds(data.toolSumMs))
+        text(localized("timing.parallel"), x: margin, center: y + 11, width: inner,
+             size: 11.5, color: secondary)
         y += 21
         divider()
-        row("会话已测生成用时", seconds(data.sessionDecodeMs))
+        row(localized("timing.session"), seconds(data.sessionDecodeMs))
         if let count = data.ttftCount, count > 0 {
-            row("\(count) 轮平均首 Token 延迟", seconds(data.averageTTFT))
+            row(count == 1 ? localized("timing.singleTurn") : localized("timing.avg", count), seconds(data.averageTTFT))
         }
-        row("状态", data.running ? "进行中" : (data.state == "aborted" ? "已中止" : "已结束"))
+        row(localized("timing.status"), data.running ? localized("status.running") : (data.state == "aborted" ? localized("status.aborted") : localized("status.finished")))
     }
 
     private func layoutCard() {
         y = 12
-        let name = data.name.flatMap { $0.isEmpty ? nil : $0 } ?? "当前对话"
-        text((data.pinned ? "已锁定 · " : "") + name, x: margin, center: y + 9, width: inner - 24,
-             size: 11, color: secondary)
+        let name = data.name.flatMap { $0.isEmpty ? nil : $0 } ?? localized("card.current")
+        text(data.pinned ? localized("card.pinned", name) : name, x: margin, center: y + 9, width: inner - 24,
+             size: 11.5, color: secondary)
         text("×", x: right - 9, center: y + 8, width: 16, size: 16, color: secondary)
         y += 24
         if !measuring {
             let symbol = NSImage(systemSymbolName: section.symbol, accessibilityDescription: nil)?
-                .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
+                .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13.5, weight: .medium)
                     .applying(.init(paletteColors: [NSColor.labelColor])))
             symbol?.draw(in: NSRect(x: margin, y: y + 5, width: 15, height: 15), from: .zero,
                          operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         }
         let value: String
         switch section {
-        case .session: value = "\(number(data.round)) 轮 \(number(data.sessionSteps)) 步"
+        case .session: value = localized("strip.progress", number(data.round), number(data.sessionSteps))
         case .tokens: value = number(data.total) + " tok"
         case .context: value = number(data.capacity) + " tok"
         case .timing: value = data.elapsed
         }
-        text(section.title, x: margin + 22, center: y + 12, width: 143, size: 13, bold: true)
-        text(value, x: right - 148, center: y + 12, width: 148, size: 13, bold: true, trailing: true)
+        text(section.title, x: margin + 22, center: y + 12, width: 112, size: 13.5, bold: true)
+        text(value, x: right - 174, center: y + 12, width: 174, size: 13.5, bold: true, trailing: true)
         y += 25
         divider()
         if let placeholder = data.placeholder {
