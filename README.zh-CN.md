@@ -1,19 +1,19 @@
 # Codex Speedline
 
-[English](README.md) · **适用于 OpenAI Codex 桌面端的 macOS 悬浮状态栏**。在本地或 SSH 远程开发时，直接查看 Token 生成速度、上下文占用、缓存命中率和本轮耗时。
+[English](README.md) · **适用于 OpenAI Codex 桌面端的 macOS 悬浮状态栏**。在本地或 SSH 远程开发时，直接查看 Token 生成速度、上下文占用、缓存命中率、本轮耗时和会话 API 参考费用。
 
-[下载 Mac 版](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.0/Codex-Speedline-1.8.0-arm64.dmg) · [中文主页与交互预览](https://zhangyang-ucas.github.io/codex-speedline/?lang=zh) · [版本记录](https://github.com/ZhangYang-UCAS/codex-speedline/releases)
+[下载 Mac 版](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.3/Codex-Speedline-1.8.3-arm64.dmg) · [中文主页与交互预览](https://zhangyang-ucas.github.io/codex-speedline/?lang=zh) · [版本记录](https://github.com/ZhangYang-UCAS/codex-speedline/releases)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/strip-dark.png">
-  <img src="docs/strip-light.png" width="440" alt="Codex 状态栏，显示轮次、步数、生成速度、Token 用量、缓存命中率、上下文和耗时">
+  <img src="docs/strip-light.png" width="440" alt="Codex 状态栏，显示轮次、生成速度、Token 用量、缓存命中率、上下文和耗时">
 </picture>
 
 切换对话时，状态栏自动跟随。切到其他应用时，状态栏自动隐藏。点击左侧测速图标，即可查看会话详情。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/session-dark.png">
-  <img src="docs/session-light.png" width="344" alt="会话详情，显示平均速度、峰值速度、最近速度和可交互的速度与缓存命中率双曲线">
+  <img src="docs/session-light.png" width="344" alt="会话详情，显示平均速度、峰值速度、最近速度、会话 API 参考费用和可交互的速度与缓存命中率双曲线">
 </picture>
 
 *截图使用模拟数据。界面默认跟随 macOS 的首选语言，支持简体中文、繁体中文和英文，并自动适配浅色和深色模式。*
@@ -22,7 +22,7 @@
 
 适用于 **Apple 芯片、macOS 14 或更高版本**，需安装 Codex 桌面端。下载版已内置 Node.js 24，SSH 主机的要求见下文。
 
-- 打开 [DMG 安装包](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.0/Codex-Speedline-1.8.0-arm64.dmg)，把 Codex Speedline 拖入「应用程序」。
+- 打开 [DMG 安装包](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.3/Codex-Speedline-1.8.3-arm64.dmg)，把 Codex Speedline 拖入「应用程序」。
 - 使用 Homebrew 的用户也可通过项目维护的 [第三方 Tap](https://github.com/ZhangYang-UCAS/homebrew-tap) 安装。
 
 ```sh
@@ -31,7 +31,7 @@ brew install --cask zhangyang-ucas/tap/codex-speedline
 
 打开「应用程序」中的 Codex Speedline，切回 Codex 对话即可看到悬浮条。通过 Homebrew 更新时，先右键退出悬浮条，再运行 `brew upgrade --cask zhangyang-ucas/tap/codex-speedline`。
 
-此版本采用临时签名，尚未经过 Apple 公证。若首次打开时 macOS 提示无法验证开发者，请参阅 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。可下载 [SHA-256 校验文件](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.0/Codex-Speedline-1.8.0-arm64.dmg.sha256)，在同一目录执行 `shasum -a 256 -c Codex-Speedline-1.8.0-arm64.dmg.sha256`。
+此版本采用临时签名，尚未经过 Apple 公证。若首次打开时 macOS 提示无法验证开发者，请参阅 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。可下载 [SHA-256 校验文件](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.3/Codex-Speedline-1.8.3-arm64.dmg.sha256)，在同一目录执行 `shasum -a 256 -c Codex-Speedline-1.8.3-arm64.dmg.sha256`。
 
 ## 从源码构建
 
@@ -49,12 +49,14 @@ make run
 
 | 点击区域 | 可查看的内容 |
 | --- | --- |
-| 速度表 | 会话平均、峰值、最近速度和本轮均速。鼠标悬停在曲线上可查看步号、时间、输出量、生成耗时和缓存命中率。 |
+| 速度表 | 会话平均、峰值、最近速度、本轮均速和会话 API 参考费用。鼠标悬停在曲线上可查看步号、时间、输出量、生成耗时和缓存命中率。 |
 | Token 用量 | 本轮及会话的输入、输出、缓存读取、可用的缓存写入记录和推理输出。 |
 | 上下文圆环 | 最近一次上报的上下文用量、剩余空间和输入复用率。达到 85% 时显示橙色，达到 95% 时显示红色。 |
 | 计时器 | 首 Token 延迟（TTFT）、已测生成用时、工具实际占时和累计耗时。并行调用的重叠时段只计入一次实际占时。 |
 
 拖动状态栏可以调整位置。右键可以锁定当前对话、恢复自动跟随、复位或退出。点击卡片外部即可关闭详情。
+
+会话 API 参考费用根据已记录的 Token 用量和公开的文本模型 API 单价估算。没有匹配单价的模型显示 `—`，实际费用以服务商的账单为准。
 
 ## 如何理解测速结果
 

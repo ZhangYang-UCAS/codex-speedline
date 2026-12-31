@@ -1,21 +1,21 @@
 # Codex Speedline
 
-**A native macOS HUD for OpenAI Codex Desktop.** Track generation speed in tokens per second, context window usage and prompt cache hits while Codex works on your Mac or over SSH.
+**A native macOS HUD for OpenAI Codex Desktop.** Track generation speed in tokens per second, context window usage, prompt cache hits and estimated session API cost while Codex works on your Mac or over SSH.
 
 [中文说明](README.zh-CN.md) · Codex 桌面端悬浮状态栏，查看 Token 生成速度、上下文占用和缓存命中率。
 
-[Download for Mac](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.0/Codex-Speedline-1.8.0-arm64.dmg) · [Interactive preview](https://zhangyang-ucas.github.io/codex-speedline/?lang=en) · [Releases](https://github.com/ZhangYang-UCAS/codex-speedline/releases)
+[Download for Mac](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.3/Codex-Speedline-1.8.3-arm64.dmg) · [Interactive preview](https://zhangyang-ucas.github.io/codex-speedline/?lang=en) · [Releases](https://github.com/ZhangYang-UCAS/codex-speedline/releases)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/en-strip-dark.png">
-  <img src="docs/en-strip-light.png" width="440" alt="Codex Speedline showing turns, steps, tok/s, token count, cache hit rate, context usage and elapsed time">
+  <img src="docs/en-strip-light.png" width="440" alt="Codex Speedline showing turns, tok/s, token count, cache hit rate, context usage and elapsed time">
 </picture>
 
-The strip follows the selected conversation and hides when you switch apps. Click the speedometer to see which steps ran quickly, how many tokens they produced, and how much input came from the cache.
+The strip follows the selected conversation and hides when you switch apps. Click the speedometer to see which steps ran quickly, how many tokens they produced, how much input came from the cache and the estimated session API cost.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/en-session-dark.png">
-  <img src="docs/en-session-light.png" width="344" alt="Session panel with average, peak and latest speed, a blue speed line and a green cache hit rate line">
+  <img src="docs/en-session-light.png" width="344" alt="Session panel with average, peak and latest speed, a blue speed line, a green cache hit rate line and estimated API cost">
 </picture>
 
 *The screenshots use simulated data. The app follows your macOS language preferences and supports English, Simplified Chinese and Traditional Chinese.*
@@ -24,7 +24,7 @@ The strip follows the selected conversation and hides when you switch apps. Clic
 
 For **Apple silicon, macOS 14 or newer**, with Codex Desktop installed. The app bundles Node.js 24 for local use. See below for SSH requirements.
 
-- Open the [DMG](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.0/Codex-Speedline-1.8.0-arm64.dmg) and drag Codex Speedline into Applications.
+- Open the [DMG](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.3/Codex-Speedline-1.8.3-arm64.dmg) and drag Codex Speedline into Applications.
 - Or install via our [third-party Homebrew tap](https://github.com/ZhangYang-UCAS/homebrew-tap).
 
 ```sh
@@ -33,7 +33,7 @@ brew install --cask zhangyang-ucas/tap/codex-speedline
 
 Launch Codex Speedline from Applications and switch to a Codex chat. To update with Homebrew, quit from the strip’s context menu and run `brew upgrade --cask zhangyang-ucas/tap/codex-speedline`.
 
-The build is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445). To verify the image, download the [checksum](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.0/Codex-Speedline-1.8.0-arm64.dmg.sha256) to the same folder and run `shasum -a 256 -c Codex-Speedline-1.8.0-arm64.dmg.sha256`.
+The build is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445). To verify the image, download the [checksum](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.3/Codex-Speedline-1.8.3-arm64.dmg.sha256) to the same folder and run `shasum -a 256 -c Codex-Speedline-1.8.3-arm64.dmg.sha256`.
 
 ## Build from source
 
@@ -51,12 +51,14 @@ Open a conversation in Codex. The strip appears near the top of the screen. Afte
 
 | Click | What you can inspect |
 | --- | --- |
-| Speedometer | Session average, peak and latest speed, plus the current turn average. Hover over the chart for step number, time, tokens, duration and cache hits. |
+| Speedometer | Session average, peak and latest speed, the current turn average and estimated session API cost. Hover over the chart for step number, time, tokens, duration and cache hits. |
 | Token count | Input, cached reads, cache writes when available, output and reasoning tokens. |
 | Context ring | Latest reported usage, remaining space and input reuse. The ring turns orange at 85% and red at 95%. |
 | Timer | Time to first token (TTFT), measured generation time and tool time. Overlapping tool calls count once toward elapsed tool time. |
 
 Drag the strip to move it. Right-click to pin the current conversation, resume following, reset the position or quit. Click outside a detail panel to dismiss it.
+
+The session API reference cost is estimated from recorded token usage and published text-model API prices. Models without matching pricing information show `—`, and provider billing remains authoritative.
 
 ## Reading the chart
 
