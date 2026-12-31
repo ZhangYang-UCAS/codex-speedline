@@ -591,7 +591,8 @@ final class Controller: NSObject, NSApplicationDelegate {
         let nodes = versions.filter { $0.hasPrefix("v") }.sorted {
             $0.compare($1, options: .numeric) == .orderedDescending
         }.map { nvm + "/" + $0 + "/bin/node" }
-        let paths = nodes + ["/opt/homebrew/bin/node", "/usr/local/bin/node"]
+        let bundled = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/node")
+        let paths = [bundled.path] + nodes + ["/opt/homebrew/bin/node", "/usr/local/bin/node"]
         guard let node = paths.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
             strip.reading = Reading(state: "node")
             return

@@ -2,6 +2,8 @@
 
 [English](README.md) · **适用于 OpenAI Codex 桌面端的 macOS 悬浮状态栏**。在本地或 SSH 远程开发时，直接查看 Token 生成速度、上下文占用、缓存命中率和本轮耗时。
 
+[下载 Mac 版](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.0/Codex-Speedline-1.8.0-arm64.dmg) · [中文主页与交互预览](https://zhangyang-ucas.github.io/codex-speedline/?lang=zh) · [版本记录](https://github.com/ZhangYang-UCAS/codex-speedline/releases)
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/strip-dark.png">
   <img src="docs/strip-light.png" width="440" alt="Codex 状态栏，显示轮次、步数、生成速度、Token 用量、缓存命中率、上下文和耗时">
@@ -18,6 +20,21 @@
 
 ## 安装与启动
 
+适用于 **Apple 芯片、macOS 14 或更高版本**，需安装 Codex 桌面端。下载版已内置 Node.js 24，SSH 主机的要求见下文。
+
+- 打开 [DMG 安装包](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.0/Codex-Speedline-1.8.0-arm64.dmg)，把 Codex Speedline 拖入「应用程序」。
+- 使用 Homebrew 的用户也可通过项目维护的 [第三方 Tap](https://github.com/ZhangYang-UCAS/homebrew-tap) 安装。
+
+```sh
+brew install --cask zhangyang-ucas/tap/codex-speedline
+```
+
+打开「应用程序」中的 Codex Speedline，切回 Codex 对话即可看到悬浮条。通过 Homebrew 更新时，先右键退出悬浮条，再运行 `brew upgrade --cask zhangyang-ucas/tap/codex-speedline`。
+
+此版本采用临时签名，尚未经过 Apple 公证。若首次打开时 macOS 提示无法验证开发者，请参阅 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。可下载 [SHA-256 校验文件](https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.0/Codex-Speedline-1.8.0-arm64.dmg.sha256)，在同一目录执行 `shasum -a 256 -c Codex-Speedline-1.8.0-arm64.dmg.sha256`。
+
+## 从源码构建
+
 准备一台装有 Codex 桌面端的 Mac，安装包含 Swift 编译器的 Xcode 命令行工具和 Node.js 24。应用会在 nvm、Homebrew 和 `/usr/local/bin` 的常用安装路径查找 Node.js。
 
 ```sh
@@ -26,7 +43,7 @@ cd codex-speedline
 make run
 ```
 
-打开 Codex 对话，状态栏默认出现在屏幕上方。首次构建后，可以把 `build/Codex Speedline.app` 拖入「应用程序」，以后直接双击启动。构建过程使用系统 Swift 编译器和本机临时签名。
+打开 Codex 对话，状态栏默认出现在屏幕上方。首次构建后，可以把 `build/Codex Speedline.app` 拖入「应用程序」，以后直接双击启动。构建过程使用系统 Swift 编译器和本机临时签名。运行 `make dmg` 可下载并校验指定版本的 Node.js，在 `build/` 中生成 Apple 芯片安装包与校验文件。
 
 ## 四个详情面板
 

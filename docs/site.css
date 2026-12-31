@@ -1,0 +1,122 @@
+:root {
+  color-scheme: dark;
+  --ink: #f5fbfa;
+  --mint: #73f6c5;
+  --muted: #adbfbe;
+  --edge: #293c3e;
+  background: #091113;
+  color: var(--ink);
+  font: 16px/1.55 Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+}
+* { box-sizing: border-box }
+html[lang="zh"] [lang="en"], html[lang="en"] [lang="zh"] { display: none }
+body { margin: auto; width: min(1140px, 90%) }
+header, footer, nav, .brand, .actions, .command, .caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header { padding: 25px 0; border-bottom: 1px solid var(--edge) }
+.brand { gap: 10px; font-weight: 650; font-size: 20px; letter-spacing: -.04em }
+nav, .actions { gap: 26px; font-weight: 550; font-size: 15px }
+button, a { color: inherit; cursor: pointer; text-decoration: none }
+button { background: none; border: none; padding: 0; font: inherit; min-height: 42px }
+a:hover, button:hover { color: var(--mint) }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px }
+.hero {
+  display: grid;
+  grid-template-columns: 1fr minmax(400px, 47%);
+  align-items: center;
+  gap: 5%;
+  padding: 48px 0 60px;
+}
+.intro { min-width: 0 }
+.version, code { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 13px }
+.version { color: var(--mint); letter-spacing: .03em }
+h1 {
+  font-size: clamp(3.35rem, 6.7vw, 5.7rem);
+  font-weight: 660;
+  letter-spacing: -.065em;
+  margin: 24px 0;
+  line-height: 1.02;
+}
+h1:lang(zh) { font-size: clamp(2.7rem, 5.4vw, 4.6rem); line-height: 1.19; letter-spacing: -.045em }
+em { color: var(--mint); font-style: normal }
+p { margin: 12px 0 18px; line-height: 1.72; color: var(--muted) }
+.intro p { font-size: 18px; max-width: 480px }
+.actions { justify-content: flex-start; margin: 30px 0 }
+.download {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #072a20;
+  background: var(--mint);
+  font-size: 16px;
+  font-weight: 650;
+  border-radius: 12px;
+  padding: 0 22px;
+  min-height: 54px;
+}
+.download:hover { color: #072a20; background: #a6ffdf }
+.download span:first-child { font: 23px/1 sans-serif }
+.or, .caption, footer { font-size: 14px; color: var(--muted) }
+.command { margin-top: 9px; gap: 12px; max-width: 510px; padding: 5px 16px; background: #111e20; border: 1px solid var(--edge); border-radius: 11px }
+code { overflow-wrap: anywhere; min-width: 0; line-height: 1.65 }
+.command button, #status { font-size: 14px; color: var(--mint); flex: none }
+#status { min-height: 24px }
+figure {
+  margin: 0;
+  padding: 34px 24px 10px;
+  background: radial-gradient(ellipse at top, #24756770, transparent 85%), #102123;
+  position: relative;
+  isolation: isolate;
+  border-radius: 28px;
+  border: 1px solid #314947;
+}
+figure::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#ffffff26 .8px, transparent 1px) 0 0 / 16px 16px;
+  mask-image: linear-gradient(black, transparent 95%);
+}
+.preview { width: min(100%, 440px); margin: auto }
+.preview img { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 20px #0004) }
+.panel { width: 73%; margin: 12px auto 20px; aspect-ratio: 344 / 485 }
+figcaption { max-width: 384px; margin: auto }
+.controls { display: grid; grid-template-columns: repeat(4,1fr); padding: 4px; background: #091113d6; border-radius: 13px }
+.controls button { font-size: 14px; color: var(--muted); border-radius: 10px }
+.controls button:hover { color: #fff }
+.controls button[aria-pressed=true] { color: var(--mint); background: #20433e; font-weight: 600 }
+.caption { margin: 4px 6px; font-size: 13px }
+.caption button { text-decoration: underline; text-underline-offset: 4px }
+#setup { display: grid; grid-template-columns: 38% 1fr; padding: 64px 0; border-block: 1px solid var(--edge) }
+h2 { margin: 0; font-size: 36px; letter-spacing: -.04em }
+h3 { font-size: 21px; margin: 32px 0 0 }
+h3:first-child { margin-top: 6px }
+p a { color: var(--mint); text-decoration: underline; text-underline-offset: 3px }
+footer { padding: 26px 0; gap: 12px; flex-wrap: wrap }
+@media (max-width: 920px) {
+  .hero { grid-template-columns: 100%; gap: 20px; max-width: 550px; margin: auto }
+  #setup { grid-template-columns: 100%; gap: 16px; padding: 38px 0 }
+  h1 { font-size: clamp(2.65rem, 11vw, 4.6rem) }
+  h1:lang(zh) { font-size: clamp(2.05rem, 10vw, 3.65rem) }
+  .intro p { font-size: 16px }
+}
+@media (max-width: 520px) {
+  header { padding: 14px 0 }
+  .brand { font-size: 16px; gap: 5px }
+  .brand img { width: 29px; height: 29px }
+  nav { gap: 12px; font-size: 13px }
+  .hero { padding: 32px 0 }
+  .version, code, .caption { font-size: 12px }
+  h1 { margin: 16px 0 }
+  .download { padding: 0 14px; font-size: 14px }
+  .actions { gap: 16px; font-size: 14px; flex-wrap: wrap; margin: 22px 0 }
+  .command { padding: 8px 12px }
+  figure { padding: 24px 10px 4px; border-radius: 18px }
+  .panel { width: 90% }
+  .controls button { font-size: 13px }
+  h2 { font-size: 30px }
+}

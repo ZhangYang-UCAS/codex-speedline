@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex Speedline — Token speed, context and cache hits for macOS</title>
+  <meta name="description" content="Track Codex Desktop generation speed, token usage, cache hits and context across local and SSH chats. Download the independent macOS HUD. Codex 桌面端测速悬浮条，查看上下文、缓存命中率与首 Token 延迟。">
+  <meta property="og:image" content="https://zhangyang-ucas.github.io/codex-speedline/icon.png">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="icon.png" width="38" height="38" alt="">Codex Speedline</a>
+  <nav>
+    <button id="language" type="button"><span lang="en">中文</span><span lang="zh">English</span></button>
+    <a href="https://github.com/ZhangYang-UCAS/codex-speedline">GitHub ↗</a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="intro">
+      <a class="version" href="https://github.com/ZhangYang-UCAS/codex-speedline/releases/tag/v1.8.0">v1.8.0 <span aria-hidden="true">·</span> macOS 14+ <span aria-hidden="true">·</span> Apple Silicon</a>
+      <h1 lang="en">See how fast<br>Codex <em>works.</em></h1>
+      <h1 lang="zh">看见 Codex<br><em>每一步的速度</em></h1>
+      <p lang="en">Track tokens per second, cache hits and context as Codex works. The floating bar follows your local and SSH chats and hides when you switch apps.</p>
+      <p lang="zh">生成速度、缓存命中率和上下文占用，随对话更新。悬浮条跟随本地和 SSH 会话，切到其他应用时自动隐藏。</p>
+      <div class="actions">
+        <a class="download" href="https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.0/Codex-Speedline-1.8.0-arm64.dmg"><span aria-hidden="true">↓</span><span lang="en">Download for Mac</span><span lang="zh">下载 Mac 版</span></a>
+        <a href="#setup"><span lang="en">Install guide</span><span lang="zh">安装说明</span> ↓</a>
+      </div>
+      <div class="or"><span lang="en">Or install with Homebrew</span><span lang="zh">或通过 Homebrew 安装</span></div>
+      <div class="command">
+        <code id="cmd">brew install --cask zhangyang-ucas/tap/codex-speedline</code>
+        <button id="copy" type="button"><span lang="en">Copy</span><span lang="zh">复制</span></button>
+      </div>
+      <div id="status" role="status"></div>
+    </div>
+    <figure>
+      <div class="preview">
+        <img id="strip" width="440" height="27" alt="Codex Speedline" src="en-strip-dark.png">
+        <div class="panel"><img id="panel" alt="Session stats" src="en-session-dark.png"></div>
+      </div>
+      <figcaption>
+        <div class="controls">
+          <button data-panel="session" aria-pressed="true"><span lang="en">Speed</span><span lang="zh">速度</span></button>
+          <button data-panel="tokens" aria-pressed="false">Token<span lang="en">s</span></button>
+          <button data-panel="context" aria-pressed="false"><span lang="en">Context</span><span lang="zh">上下文</span></button>
+          <button data-panel="timing" aria-pressed="false"><span lang="en">Time</span><span lang="zh">耗时</span></button>
+        </div>
+        <div class="caption">
+          <span lang="en">Preview with sample data</span><span lang="zh">界面预览 · 模拟数据</span>
+          <button type="button" id="theme"><span lang="en">Light mode</span><span lang="zh">浅色模式</span></button>
+        </div>
+      </figcaption>
+    </figure>
+  </section>
+  <section id="setup">
+    <h2><span lang="en">Install Speedline</span><span lang="zh">安装 Speedline</span></h2>
+    <div>
+      <h3><span lang="en">Open the disk image</span><span lang="zh">打开安装包</span></h3>
+      <p lang="en">Drag Codex Speedline into Applications and open it. The DMG includes Node.js. If you used Homebrew, open the app from Applications after installation.</p>
+      <p lang="zh">将 Codex Speedline 拖入「应用程序」并打开。安装包自带 Node.js。使用 Homebrew 安装后，直接在「应用程序」里打开即可。</p>
+      <p lang="en">This build has an ad hoc signature and has not been notarized by Apple. macOS may block it on first launch. Review <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a> and the <a href="https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.0/Codex-Speedline-1.8.0-arm64.dmg.sha256">SHA-256 checksum</a>.</p>
+      <p lang="zh">此版本采用临时签名，尚未经过 Apple 公证。若 macOS 拦截首次启动，请查看 <a href="https://support.apple.com/zh-cn/102445">Apple 官方说明</a>和<a href="https://github.com/ZhangYang-UCAS/codex-speedline/releases/download/v1.8.0/Codex-Speedline-1.8.0-arm64.dmg.sha256"> SHA-256 校验文件</a>。</p>
+      <h3><span lang="en">Switch to a Codex conversation</span><span lang="zh">切回 Codex 对话</span></h3>
+      <p lang="en">Look near the top of the screen. Click a metric to inspect it. Drag the strip to move it or right-click to pin a chat or quit. Speed estimates update as response records arrive.</p>
+      <p lang="zh">屏幕上方会出现悬浮条。点击指标查看详情，拖动可调整位置，右键可锁定对话或退出。测速估值随每一步的响应记录更新。</p>
+      <h3><span lang="en">Local and SSH data</span><span lang="zh">本地与 SSH 数据</span></h3>
+      <p lang="en">Speedline reads local Codex records in read-only mode. For SSH chats it connects separately to the selected host and runs an in-memory collector there. The host needs Node.js 24 and a working OpenSSH alias.</p>
+      <p lang="zh">应用只读访问本地 Codex 记录。打开 SSH 会话时，应用会单独连接所选主机，在远端内存中运行采集程序并取回统计摘要。远端需要 Node.js 24 和可用的 OpenSSH 别名。</p>
+    </div>
+  </section>
+</main>
+<footer>
+  <span lang="en">Independent macOS app for Codex Desktop</span><span lang="zh">适用于 Codex 桌面端的独立 macOS 应用</span>
+  <a href="https://github.com/ZhangYang-UCAS/codex-speedline/issues"><span lang="en">Report an issue</span><span lang="zh">反馈问题</span> ↗</a>
+</footer>
+</body>
+</html>
