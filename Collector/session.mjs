@@ -3,6 +3,7 @@ import { closeSync, openSync, readSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, sep } from 'node:path'
 import { analyzeResponseMetrics } from './response-metrics.mjs'
+import { estimateCost } from './pricing.mjs'
 
 const home = join(homedir(), '.codex')
 const chartLimit = 24
@@ -129,7 +130,7 @@ function summarize(id, turn, records, previous) {
     }
   }
   const metrics = analyzeResponseMetrics(records, turn.turn_id, {
-    sessionId: id, priorOutput: previous.cumulative?.output_tokens
+    sessionId: id, priorOutput: previous.cumulative?.output_tokens, priorModel: previous.model
   })
   const generation = metrics.generation
   const usage = totals ?? metrics.usage
@@ -139,6 +140,13 @@ function summarize(id, turn, records, previous) {
   result.writes = usage?.cache_write_input_tokens
   result.reasoning = usage?.reasoning_output_tokens
   result.total = usage?.total_tokens
+  // Price settled requests, including compactions and responses without timing.
+  // Use the reported totals as a guard against billing partial or mirrored usage.
+  const matched = metrics.usageByRequest && metrics.usage.total_tokens === result.total &&
+    metrics.usage.input_tokens === result.input && metrics.usage.output_tokens === result.output &&
+    metrics.usage.cached_input_tokens === result.cached &&
+    (metrics.usage.cache_write_input_tokens ?? 0) === (result.writes ?? 0)
+  result.costUSD = matched ? estimateCost(metrics.usageByRequest) : null
   result.toolMs = metrics.toolMs
   result.toolSumMs = metrics.toolSumMs
   result.toolCount = metrics.toolCount
@@ -164,7 +172,7 @@ function summarize(id, turn, records, previous) {
 
 function emptyHistory() {
   return { steps: 0, measured: 0, measuredOutput: 0, eligibleOutput: 0, decodeMs: 0,
-    ttftMs: 0, ttftCount: 0, samples: [], total: 0, input: 0, cached: 0 }
+    ttftMs: 0, ttftCount: 0, samples: [], total: 0, input: 0, cached: 0, costUSD: 0 }
 }
 
 function includeTurn(history, turn) {
@@ -184,7 +192,10 @@ function includeTurn(history, turn) {
   history.latest = turn.latest
   history.compacting = turn.compacting
   history.cumulative = turn.cumulative
+  history.model = turn.model
   history.total += turn.total ?? 0
+  if (turn.total && turn.costUSD == null) history.costUSD = null
+  else if (history.costUSD != null) history.costUSD += turn.costUSD ?? 0
   history.input += turn.input ?? 0
   if (turn.input && turn.cached == null) history.cached = null
   else if (history.cached != null) history.cached += turn.cached ?? 0
@@ -220,12 +231,15 @@ function sessionHistory(file, id, turns, stat) {
 
 function sessionReading(current, history, thread, round) {
   includeTurn(history, current)
-  const { latest, cumulative, capacity, ...message } = current
+  const { latest, cumulative, capacity, costUSD, ...message } = current
   message.round = round
   message.name = thread.name?.trim().slice(0, 96)
   message.sessionTotal = cumulative?.total_tokens ?? (history.total || thread.tokens_used)
   message.sessionInput = cumulative?.input_tokens ?? history.input
   message.sessionCached = cumulative ? cumulative.cached_input_tokens : history.cached
+  message.sessionCostUSD = history.total > 0 && history.total === message.sessionTotal &&
+    history.input === message.sessionInput && history.cached === message.sessionCached
+    ? history.costUSD : null
   message.sessionSteps = history.steps
   message.sessionMeasured = history.measured
   message.sessionDecodeMs = history.decodeMs

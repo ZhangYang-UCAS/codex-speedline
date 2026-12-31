@@ -39,6 +39,7 @@
 "session.coverage" = "Coverage · session / turn";
 "session.approx" = "≈ Less than half of the output could be timed";
 "session.total" = "Session tokens";
+"session.cost" = "Est. session API cost";
 "tokens.hit" = "Turn cache hit rate";
 "tokens.read" = "Cache reads";
 "tokens.writes" = "Cache writes";
@@ -79,7 +80,8 @@
 "help.progress" = "Turn %@ · Total model responses %@";
 "help.average" = "Session average %@ tok/s";
 "strip.progress" = "Turn %@  Step %@";
-"strip.shortProgress" = "T%@  S%@";
+"strip.round" = "Turn %@";
+"strip.shortRound" = "T%@";
 "strip.hit" = "Cache hit %@";
 "strip.shortHit" = "Hit %@";
 "menu.quit" = "Quit %@";

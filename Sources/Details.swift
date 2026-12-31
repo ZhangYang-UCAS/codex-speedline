@@ -31,6 +31,12 @@ private func percent(_ value: Double?) -> String {
 private func speed(_ value: Double?) -> String {
     value.map { MetricTint.formatted($0, decimals: 1, tier: MetricTint.speed) + " tok/s" } ?? "—"
 }
+private func referenceCost(_ value: Double?) -> String {
+    guard let value, value.isFinite, value >= 0 else { return "—" }
+    if value > 0 && value < 0.01 { return "< $0.01" }
+    return String(format: "≈ $%.2f", value)
+}
+
 private func seconds(_ value: Double?) -> String {
     guard let ms = value, ms >= 0 else { return "—" }
     if ms < 1000 { return localized("time.ms", Int(ms)) }
@@ -166,6 +172,7 @@ final class DetailView: NSView {
             y += 20
         }
         row(localized("session.total"), number(data.sessionTotal), emphasized: true)
+        row(localized("session.cost"), referenceCost(data.sessionCostUSD), emphasized: true)
         if let n = data.agents, n > 0 {
             row(localized("session.agents", n), number(data.agentTokens) + " tok")
         }

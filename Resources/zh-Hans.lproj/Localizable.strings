@@ -39,6 +39,7 @@
 "session.coverage" = "会话 / 本轮输出覆盖率";
 "session.approx" = "≈ 表示可测速的输出不足一半";
 "session.total" = "会话累计 Token";
+"session.cost" = "会话 API 参考费用";
 "tokens.hit" = "本轮缓存命中";
 "tokens.read" = "缓存读取";
 "tokens.writes" = "缓存写入";
@@ -79,7 +80,8 @@
 "help.progress" = "第 %@ 轮 · 会话累计 %@ 次模型响应";
 "help.average" = "会话平均速度 %@ tok/s";
 "strip.progress" = "%@ 轮 %@ 步";
-"strip.shortProgress" = "%@轮 %@步";
+"strip.round" = "第%@轮";
+"strip.shortRound" = "%@轮";
 "strip.hit" = "缓存命中 %@";
 "strip.shortHit" = "命中 %@";
 "menu.quit" = "退出 %@";

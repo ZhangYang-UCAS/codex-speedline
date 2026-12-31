@@ -72,6 +72,7 @@ struct Reading: Decodable {
     var writes: Int?
     var reasoning: Int?
     var sessionTotal: Int?
+    var sessionCostUSD: Double?
     var sessionInput: Int?
     var sessionCached: Int?
     var sessionSteps: Int?
@@ -205,18 +206,17 @@ final class Strip: NSView {
     }
     private var layoutItems: [Item] {
         let round = reading.round.map(String.init) ?? "—"
-        let steps = reading.sessionSteps.map(String.init) ?? "—"
         let usage = reading.context.map { MetricTint.formatted($0, decimals: 0, tier: MetricTint.context) + "%" } ?? "—"
         let speedLabel = "\(reading.sessionRate) tok/s"
         let hit = Reading.cachePercent(reading.sessionCached, reading.sessionInput, decimals: 0)
         let total = Reading.count(reading.sessionTotal)
         var labels = [
-            localized("strip.progress", round, steps) + " · " + speedLabel,
+            localized("strip.round", round) + " · " + speedLabel,
             total + " tok · " + localized("strip.hit", hit),
             reading.compacting == true ? localized("state.compacting") : usage, reading.elapsed
         ]
         // Prefer compact labels before shrinking long numbers.
-        var fontSize: CGFloat = 11.5
+        var fontSize: CGFloat = 12
         var font = NSFont.monospacedDigitSystemFont(ofSize: fontSize, weight: .regular)
         func widths() -> [CGFloat] { labels.map { ceil($0.size(withAttributes: [.font: font]).width) } }
         var measured = widths()
@@ -227,7 +227,7 @@ final class Strip: NSView {
             measured = widths()
         }
         if measured.reduce(0, +) > free - 21 {
-            labels[0] = localized("strip.shortProgress", round, steps) + " · " + speedLabel
+            labels[0] = localized("strip.shortRound", round) + " · " + speedLabel
             labels[1] = total + " · " + localized("strip.shortHit", hit)
             measured = widths()
         }
@@ -267,6 +267,8 @@ final class Strip: NSView {
 
     private var hovered: Section? { didSet { if hovered != oldValue { needsDisplay = true } } }
     private var tracking: NSTrackingArea?
+    private var press: (point: NSPoint, origin: NSPoint)?
+    private var dragging = false
     var togglePin: (() -> Void)?
     var resetPosition: (() -> Void)?
     var afterDrag: (() -> Void)?
@@ -293,21 +295,37 @@ final class Strip: NSView {
     override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
     override func mouseDown(with event: NSEvent) {
         if event.modifierFlags.contains(.control) { rightMouseDown(with: event); return }
-        guard let window else { return }
-        let start = event.locationInWindow
-        while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
-            if next.type == .leftMouseUp {
-                let target = section(at: convert(start, from: nil))
-                selectSection?(target == selected ? nil : target)
-                return
-            }
-            if hypot(next.locationInWindow.x - start.x, next.locationInWindow.y - start.y) >= 3 {
-                selectSection?(nil)
-                window.performDrag(with: event)
-                afterDrag?()
-                return
-            }
+        guard let window, window.isVisible else { return }
+        press = (event.locationInWindow, window.frame.origin)
+        dragging = false
+    }
+    override func mouseDragged(with event: NSEvent) {
+        guard let press, let window, window.isVisible else { return }
+        let point = event.locationInWindow
+        if !dragging {
+            guard hypot(point.x - press.point.x, point.y - press.point.y) >= 3 else { return }
+            dragging = true
+            selectSection?(nil)
         }
+        let cursor = window.convertPoint(toScreen: point)
+        window.setFrameOrigin(NSPoint(x: cursor.x - press.point.x, y: cursor.y - press.point.y))
+    }
+    override func mouseUp(with event: NSEvent) {
+        guard let press else { return }
+        self.press = nil
+        if dragging {
+            dragging = false
+            afterDrag?()
+        } else {
+            let target = section(at: convert(press.point, from: nil))
+            selectSection?(target == selected ? nil : target)
+        }
+    }
+    func cancelInteraction() {
+        if dragging, let press { window?.setFrameOrigin(press.origin) }
+        press = nil
+        dragging = false
+        hovered = nil
     }
     override func rightMouseDown(with event: NSEvent) {
         selectSection?(nil)
@@ -331,7 +349,7 @@ final class Strip: NSView {
     }
 
     private func icon(_ name: String, at x: CGFloat, color: NSColor) {
-        let config = NSImage.SymbolConfiguration(pointSize: 11.5, weight: .regular)
+        let config = NSImage.SymbolConfiguration(pointSize: 12, weight: .regular)
             .applying(.init(paletteColors: [color]))
         guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
             .withSymbolConfiguration(config) else { return }
@@ -371,7 +389,7 @@ final class Strip: NSView {
         let textColor = NSColor.hudSecondary
         if let message = reading.placeholder {
             let style: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 11.5), .foregroundColor: textColor
+                .font: NSFont.systemFont(ofSize: 12), .foregroundColor: textColor
             ]
             let size = message.size(withAttributes: style)
             message.draw(at: NSPoint(x: (bounds.midX - size.width / 2).rounded(),
@@ -415,6 +433,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     private var localClicks: Any?
     private let workspace = NSWorkspace.shared
     private let codexID = "com.openai.codex"
+    private var pendingShow: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         panel = NSPanel(contentRect: strip.bounds, styleMask: [.nonactivatingPanel, .borderless],
@@ -425,11 +444,13 @@ final class Controller: NSObject, NSApplicationDelegate {
         panel.hasShadow = false
         panel.level = .floating
         panel.hidesOnDeactivate = false
+        panel.animationBehavior = .none
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.contentView = strip
         popover.backgroundColor = .clear
         popover.isOpaque = false
         popover.hidesOnDeactivate = false
+        popover.animationBehavior = .none
         popover.hasShadow = true
         popover.acceptsMouseMovedEvents = true
         popover.level = NSWindow.Level(rawValue: panel.level.rawValue + 1)
@@ -438,7 +459,10 @@ final class Controller: NSObject, NSApplicationDelegate {
         strip.selectSection = { [weak self] in self?.show($0) }
         detail.dismiss = { [weak self] in self?.show(nil) }
         strip.resetPosition = { [weak self] in self?.centerAtTop() }
-        strip.afterDrag = { [weak self] in self?.fitToScreen() }
+        strip.afterDrag = { [weak self] in
+            self?.fitToScreen()
+            self?.panel.saveFrame(usingName: "CodexSpeedlinePosition")
+        }
         strip.togglePin = { [weak self] in self?.togglePin() }
         if CommandLine.arguments.count >= 3 && CommandLine.arguments[1] == "--preview" {
             preview(CommandLine.arguments[2])
@@ -450,11 +474,12 @@ final class Controller: NSObject, NSApplicationDelegate {
         panel.setFrame(NSRect(x: (center.x - size.width / 2).rounded(), y: (center.y - size.height / 2).rounded(),
                               width: size.width, height: size.height), display: false)
         if restored { fitToScreen() } else { centerAtTop() }
-        let events = [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didHideApplicationNotification,
+        let events = [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didDeactivateApplicationNotification,
+                      NSWorkspace.didHideApplicationNotification,
                       NSWorkspace.didUnhideApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
                       NSWorkspace.activeSpaceDidChangeNotification]
         for event in events {
-            workspace.notificationCenter.addObserver(self, selector: #selector(updateVisibility),
+            workspace.notificationCenter.addObserver(self, selector: #selector(workspaceChanged(_:)),
                                                       name: event, object: nil)
         }
         updateVisibility()
@@ -530,11 +555,11 @@ final class Controller: NSObject, NSApplicationDelegate {
     }
 
     private func codexIsVisible() -> Bool {
-        guard let app = workspace.frontmostApplication, app.bundleIdentifier == codexID,
+        guard let app = workspace.frontmostApplication, app.bundleIdentifier == codexID, app.isActive,
               !app.isHidden else { return false }
         let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
         guard let windows = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else {
-            return true
+            return false
         }
         return windows.contains { window in
             window[kCGWindowOwnerPID as String] as? pid_t == app.processIdentifier &&
@@ -542,35 +567,62 @@ final class Controller: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc private func updateVisibility() {
+    @objc private func workspaceChanged(_ notification: Notification) {
+        let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+        // The frontmost app can still be Codex during the deactivation callback.
+        if notification.name == NSWorkspace.didDeactivateApplicationNotification {
+            if app?.bundleIdentifier == codexID { hideHUD() }
+            return
+        }
+        if notification.name == NSWorkspace.didActivateApplicationNotification, app?.bundleIdentifier != codexID {
+            hideHUD()
+            return
+        }
+        updateVisibility()
+    }
+
+    private func hideHUD() {
+        pendingShow?.invalidate()
+        pendingShow = nil
+        guard panel.isVisible || popover.isVisible else { return }
+        show(nil)
+        panel.orderOut(nil)
+        strip.cancelInteraction()
+        try? commands?.fileHandleForWriting.write(contentsOf: Data("hide\n".utf8))
+    }
+
+    private func updateVisibility() {
         guard !stopping else { return }
-        if codexIsVisible() {
-            if !panel.isVisible {
-                try? commands?.fileHandleForWriting.write(contentsOf: Data("refresh\n".utf8))
-                panel.orderFrontRegardless()
-            }
-        } else if panel.isVisible {
-            show(nil)
-            panel.orderOut(nil)
-            try? commands?.fileHandleForWriting.write(contentsOf: Data("hide\n".utf8))
+        guard codexIsVisible() else { hideHUD(); return }
+        guard !panel.isVisible, pendingShow == nil else { return }
+        // Ignore brief passes through Codex while switching apps or Spaces.
+        pendingShow = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: false) { [weak self] _ in
+            guard let self else { return }
+            self.pendingShow = nil
+            guard !self.stopping, self.codexIsVisible() else { return }
+            self.fitToScreen()
+            try? self.commands?.fileHandleForWriting.write(contentsOf: Data("refresh\n".utf8))
+            self.panel.orderFrontRegardless()
         }
     }
 
     func fitToScreen() {
-        guard let area = panel.screen?.visibleFrame else { centerAtTop(); return }
+        guard let area = (panel.screen ?? NSScreen.main)?.visibleFrame else { return }
         let frame = panel.frame
         let x = max(area.minX, min(frame.minX, area.maxX - frame.width))
         let y = max(area.minY, min(frame.minY, area.maxY - frame.height))
-        panel.setFrameOrigin(NSPoint(x: x, y: y))
-        panel.saveFrame(usingName: "CodexSpeedlinePosition")
+        let origin = NSPoint(x: x, y: y)
+        if origin != frame.origin { panel.setFrameOrigin(origin) }
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        centerAtTop()
         updateVisibility()
         return true
     }
     func applicationDidChangeScreenParameters(_ notification: Notification) {
-        if panel != nil { fitToScreen(); show(strip.selected) }
+        guard panel?.isVisible == true else { return }
+        guard codexIsVisible() else { hideHUD(); return }
+        fitToScreen()
+        if let section = strip.selected { show(section) }
     }
     func centerAtTop() {
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
@@ -665,6 +717,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     }
     func applicationWillTerminate(_ notification: Notification) {
         stopping = true
+        pendingShow?.invalidate()
         clock?.invalidate()
         stopWatchingClicks()
         workspace.notificationCenter.removeObserver(self)

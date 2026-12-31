@@ -84,9 +84,11 @@ function stopRemote() {
 // Only the trusted OpenSSH alias goes into argv, the thread ID stays in JSON.
 function remoteSource(id) {
   const source = file => readFileSync(new URL(file, import.meta.url), 'utf8')
-  const analyzer = Buffer.from(source('./response-metrics.mjs')).toString('base64')
-  const reader = source('./session.mjs').replace("'./response-metrics.mjs'",
-    "'data:text/javascript;base64," + analyzer + "'")
+  let reader = source('./session.mjs')
+  for (const file of ['./response-metrics.mjs', './pricing.mjs']) {
+    const encoded = Buffer.from(source(file)).toString('base64')
+    reader = reader.replace("'" + file + "'", "'data:text/javascript;base64," + encoded + "'")
+  }
   return reader + '\nconst target = ' + JSON.stringify({id, once}) + '\n' + source('./remote.mjs')
 }
 

@@ -40,6 +40,10 @@ function label(value) {
   return typeof value === "string" && /^[a-zA-Z0-9_.-]{1,96}$/.test(value) ? value : null;
 }
 
+function modelLabel(value) {
+  return typeof value === "string" ? label(value.split("/").at(-1)) : null;
+}
+
 function timestamp(record) {
   const ms = typeof record.timestamp === "string" ? Date.parse(record.timestamp) : NaN;
   return Number.isFinite(ms) ? ms : null;
@@ -213,6 +217,7 @@ function modelAndWait(requests, startedAt, returns, spans) {
 export function analyzeResponseMetrics(text, currentTurnId, options = {}) {
   let active = false, foundStart = false, aborted = false, startedAt = null;
   let owner = options.sessionId || null, context = { model: null, provider: null, reasoningEffort: null };
+  let cacheTTL, sawContext = false;
   let pending = windowState(), requests = [], explicit = new Map(), cumulative = new Set();
   let explicitEvents = 0, duplicateResponses = 0, mirroredLegacy = 0, invalidReason = null, parseErrors = 0;
   let lastBoundary = null;
@@ -242,6 +247,8 @@ export function analyzeResponseMetrics(text, currentTurnId, options = {}) {
         cumulative = new Set(lastCumulativeOutput === null ? [] : [lastCumulativeOutput]);
         explicitEvents = 0; duplicateResponses = 0; mirroredLegacy = 0; invalidReason = null; parseErrors = 0; lastBoundary = null;
         context = { model: null, provider: null, reasoningEffort: null };
+        cacheTTL = undefined;
+        sawContext = false;
       }
       continue;
     }
@@ -263,7 +270,19 @@ export function analyzeResponseMetrics(text, currentTurnId, options = {}) {
       else returns.set(p.call_id, at);
     }
     if (r.type === "turn_context") {
-      context.model = label(p.model);
+      context.model = modelLabel(p.model);
+      cacheTTL = label(p.prompt_cache_options?.ttl);
+      // A turn can start with compaction and report its usage before the
+      // first context. Only infer a model when both sides of that gap agree.
+      if (!sawContext && context.model && context.model === modelLabel(options.priorModel)) {
+        for (const request of requests) {
+          if (request.source === "legacy" && request.verifiedDelta && !request.model) {
+            request.model = context.model;
+            request.ttl = cacheTTL;
+          }
+        }
+      }
+      sawContext = true;
       context.provider = label(p.model_provider);
       context.reasoningEffort = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"].includes(p.effort ?? p.reasoning_effort) ? p.effort ?? p.reasoning_effort : null;
     }
@@ -305,6 +324,8 @@ export function analyzeResponseMetrics(text, currentTurnId, options = {}) {
           timing: outputWindow(pending, startedAt, timestamp(r), u) };
         requests.push(entry);
       }
+      entry.model = p.model == null ? context.model : modelLabel(p.model);
+      entry.ttl = label(p.prompt_cache_options?.ttl) ?? cacheTTL;
       explicit.set(p.response_id, entry);
       lastBoundary = entry; pending = windowState();
       continue;
@@ -326,6 +347,7 @@ export function analyzeResponseMetrics(text, currentTurnId, options = {}) {
     }
     if (u.output === 0) continue;
     const entry = { source: "legacy", usage: u, verifiedDelta, dedupAvailable: total !== null, mirrored: false,
+      model: context.model, ttl: cacheTTL,
       scope: pending.compaction ? "compaction" : pending.firstKind === null ? "unclassified" : "ordinary",
       timing: outputWindow(pending, startedAt, timestamp(r), u), window: pending, usageAt: timestamp(r) };
     requests.push(entry); lastBoundary = entry; pending = windowState();
@@ -390,6 +412,8 @@ export function analyzeResponseMetrics(text, currentTurnId, options = {}) {
   }
   return {
     usage: usageTotals,
+    usageByRequest: usageTotals && dedupAvailable
+      ? requests.map(({ model, ttl, usage }) => ({ model, ttl, usage })) : null,
     modelAndWaitMs: available && !parseErrors ? modelAndWait(requests, startedAt, returns, spans) : null,
     toolSumMs: spans.length ? spans.reduce((sum, t) => sum + t.end - t.start, 0) : null,
     samples, toolMs: spans.length ? toolMs : null, toolCount: spans.length,
