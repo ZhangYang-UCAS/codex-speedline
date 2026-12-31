@@ -13,6 +13,7 @@ build:
 ifdef NODE_ROOT
 	cp "$(NODE_ROOT)/bin/node" "$(CONTENTS)/MacOS/node"
 	cp "$(NODE_ROOT)/LICENSE" "$(CONTENTS)/Resources/Node-LICENSE"
+	plutil -replace LSMinimumSystemVersion -string 14.0 "$(CONTENTS)/Info.plist" 2>/dev/null || \
 	plutil -insert LSMinimumSystemVersion -string 14.0 "$(CONTENTS)/Info.plist"
 endif
 	codesign --force --sign - "$(APP)"

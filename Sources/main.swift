@@ -593,8 +593,14 @@ final class Controller: NSObject, NSApplicationDelegate {
         }.map { nvm + "/" + $0 + "/bin/node" }
         let bundled = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/node")
         let paths = [bundled.path] + nodes + ["/opt/homebrew/bin/node", "/usr/local/bin/node"]
-        guard let node = paths.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
+        guard let node = paths.first(where: {
+            FileManager.default.isExecutableFile(atPath: $0) && supportsSQLite(at: $0)
+        }) else {
             strip.reading = Reading(state: "node")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                guard let self, !self.stopping, self.worker == nil else { return }
+                self.startWorker()
+            }
             return
         }
         let process = Process()
@@ -603,7 +609,9 @@ final class Controller: NSObject, NSApplicationDelegate {
         process.executableURL = URL(fileURLWithPath: node)
         process.arguments = ["--no-warnings", resources.appendingPathComponent("metrics.mjs").path]
         if !panel.isVisible { process.arguments?.append("--hidden") }
-        process.environment = ["HOME": home, "PATH": "/usr/bin:/bin"]
+        var environment = ProcessInfo.processInfo.environment
+        environment["HOME"] = home
+        process.environment = environment
         process.standardOutput = output
         process.standardInput = input
         process.standardError = FileHandle.nullDevice
@@ -632,6 +640,22 @@ final class Controller: NSObject, NSApplicationDelegate {
                     buffer.removeSubrange(...end)
                 }
             }
+        }
+    }
+    private func supportsSQLite(at path: String) -> Bool {
+        let probe = Process()
+        probe.executableURL = URL(fileURLWithPath: path)
+        probe.arguments = ["--no-warnings", "--input-type=module", "-e",
+                           "import { DatabaseSync } from 'node:sqlite'; if (typeof DatabaseSync !== 'function') process.exit(1)"]
+        probe.standardInput = FileHandle.nullDevice
+        probe.standardOutput = FileHandle.nullDevice
+        probe.standardError = FileHandle.nullDevice
+        do {
+            try probe.run()
+            probe.waitUntilExit()
+            return probe.terminationStatus == 0
+        } catch {
+            return false
         }
     }
     func retry() {
